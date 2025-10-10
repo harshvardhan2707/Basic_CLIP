@@ -56,17 +56,21 @@ if __name__ == "__main__":
     run = wandb.init(
             project=args.project_name,
             config={
-                # 'data_path': args.data_path,
-                # 'dataset_name': args.dataset_name,
+                'images_path': args.images_path,
+                'train_json_path': args.train_json_path,
+                'test_json_path': args.test_json_path,
+                'block_size': args.block_size,
                 'optimizer': args.optimizer,
-                "lr": args.learning_rate,
-                "epochs": args.epochs,
-                "image_shape": args.image_shape,
-                "patch_shape": args.patch_shape,
-                "channels": args.channels,
-                "save_freq": args.save_freq,
-                "batch_size": args.batch_size,
-                "eval_freq": args.eval_freq
+                'learning_rate': args.learning_rate,
+                'epochs': args.epochs,
+                'image_shape': args.image_shape,
+                'patch_shape': args.patch_shape,
+                'channels': args.channels,
+                'tokenizer': args.tokenizer,
+                'save_freq': args.save_freq,
+                'batch_size': args.batch_size,
+                'eval_freq': args.eval_freq,
+                'device': args.device
                 })
     EMBEDDING_DIM = 256
     NUM_HEADS = 8
