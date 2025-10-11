@@ -31,6 +31,7 @@ def get_metrics(y_true, y_pred, prefix):
     wandb.log({f"{prefix}_accuracy": accuracy, f"{prefix}_precision": precision, f"{prefix}_recall": recall, f"{prefix}_f1-score": f1})
 '''
 
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Model for training a very simple VIT")
     parser.add_argument("--project_name",type=str, required=True,  help="Name of project(this will also be the saving directory")
@@ -46,6 +47,7 @@ if __name__ == "__main__":
     parser.add_argument("--patch_shape", nargs='+', type=int, required=True, help="Patch shape")
     parser.add_argument("--channels", type=int, required=True, help="Num of channels")
     parser.add_argument("--tokenizer", type=str, required=True, help="Tokenizer path/ huggingface link")
+    parser.add_argument("--num_workers", type=int, required=True, help="Number of workers")
     parser.add_argument("--save_freq", type=int, default=10, help="Save frequency of model")
     parser.add_argument("--batch_size", type=int, default=128, help="Batch size")
     parser.add_argument("--eval_freq", type=int, default = 10, help="Evaluation frequency")
@@ -56,6 +58,8 @@ if __name__ == "__main__":
     run = wandb.init(
             project=args.project_name,
             config={
+                # 'data_path': args.data_path,
+                # 'dataset_name': args.dataset_name,
                 'images_path': args.images_path,
                 'train_json_path': args.train_json_path,
                 'test_json_path': args.test_json_path,
@@ -70,7 +74,8 @@ if __name__ == "__main__":
                 'save_freq': args.save_freq,
                 'batch_size': args.batch_size,
                 'eval_freq': args.eval_freq,
-                'device': args.device
+                'device': args.device,
+                'num_workers': args.num_workers
                 })
     EMBEDDING_DIM = 256
     NUM_HEADS = 8
@@ -88,7 +93,7 @@ if __name__ == "__main__":
     test_dataset = COCOCaptionsDataset(tokenizer = tokenizer, block_size=args.block_size, shape=args.image_shape, split='test', images_path = args.images_path, json_path = args.test_json_path)
     # train_dataset = COCOCaptionsDataset(data_path = args.data_path, dataset_name=args.dataset_name,  shape = args.image_shape, split='train')
     # test_dataset = COCOCaptionsDataset(data_path = args.data_path, dataset_name=args.dataset_name, shape = args.image_shape, split="test")
-    train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True, drop_last = True, collate_fn = collate_fn, num_workers=16)
+    train_dataloader = DataLoader(train_dataset, batch_size = batch_size, shuffle = True, drop_last = True, collate_fn = collate_fn, num_workers=args.num_workers)
     test_dataloader = DataLoader(test_dataset, batch_size = batch_size, shuffle = True, drop_last = True, collate_fn = collate_fn)
     criterion = nn.CrossEntropyLoss()
     model = Model(text_encoder_config=text_encoder_config, image_encoder_config=vision_encoder_config).to(device)
@@ -125,15 +130,16 @@ if __name__ == "__main__":
             loss.backward()
             optimizer.step()
             # print("Loss is", loss)
-        loss_list += [losses]
-        wandb.log({"loss":losses})
+        loss_list += [losses/(batch_idx+1)]
+        wandb.log({"loss":losses/(batch_idx+1)})
         print(sum(loss_list)/len(loss_list))
         if(epoch%args.save_freq == 0):
             torch.save(model.state_dict(), f'{BASE_PATH}/model_epoch_{epoch}.pt')
         if(losses<Min_loss):
             torch.save(model.state_dict(), f'{BASE_PATH}/best_model.pt')
             Min_loss = losses
-        '''if(epoch%args.eval_freq==0):
+        '''
+        if(epoch%args.eval_freq==0):
             model.eval()
             y_true = []
             y_pred = []
