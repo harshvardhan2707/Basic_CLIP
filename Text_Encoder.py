@@ -33,9 +33,13 @@ class TextEncoder(nn.Module):
         if attention_masks is not None:
             key_padding_mask = (attention_masks == 0).to(attention_masks.device)
         # breakpoint()
-        batch = self.encoders(batch, mask = torch.nn.Transformer.generate_square_subsequent_mask(seq_len).to(attention_masks.device), src_key_padding_mask = key_padding_mask, is_causal=True)
+        batch = self.encoders(batch, mask = torch.nn.Transformer.generate_square_subsequent_mask(seq_len).to(input_ids.device), src_key_padding_mask = key_padding_mask, is_causal=True)
         batch = self.final_layer_norm(batch)
-        final_embed = self.final_embed(batch[:, 0, :])
+        if attention_masks is not None:
+            last_token = (attention_masks * torch.arange(seq_len, device = input_ids.device)).argmax(dim = 1)
+        else:
+            last_token = torch.full((batch_size,), seq_len - 1, device = input_ids.device)
+        final_embed = self.final_embed(batch[torch.arange(batch_size, device = input_ids.device), last_token])
         return final_embed
 
 
